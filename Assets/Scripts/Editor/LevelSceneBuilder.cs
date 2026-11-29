@@ -308,7 +308,7 @@ static class LevelSceneBuilder
         moon.type = LightType.Directional;
         moon.color = new Color(0.55f, 0.65f, 1f);
         moon.intensity = 0.45f;
-        moon.shadows = LightShadows.Soft;
+        moon.shadows = LightShadows.None; // shadow maps break in some WebGL browsers (black screen)
         moon.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
 
         RenderSettings.skybox = null;
