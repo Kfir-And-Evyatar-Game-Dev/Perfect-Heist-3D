@@ -1,6 +1,6 @@
 # Perfect Heist 3D
 
-**שלב חנות התכשיטים של Perfect Heist, בנוי מחדש בתלת-ממד.** זה חלק ב של מטלה 6 בקורס פיתוח משחקי מחשב (אוניברסיטת אריאל).
+**שלב חנות התכשיטים של Perfect Heist, בנוי מחדש בתלת-ממד.** זה חלק ב של מטלה 6 בקורס פיתוח משחקי מחשב.
 
 * **לשחק בדפדפן:** https://kfir-and-evyatar.itch.io/perfect-heist-3d
 * **המשחק הדו-ממדי המקורי:** [Perfect-Heist-Code](https://github.com/Kfir-And-Evyatar-Game-Dev/Perfect-Heist-Code)
