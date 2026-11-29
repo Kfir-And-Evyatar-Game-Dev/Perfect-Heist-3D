@@ -32,31 +32,31 @@
 
 ## איך זה בנוי
 
-כל הסצנה נבנית בקוד מתוך התפריט **Tools ← Perfect Heist 3D ← Build Level Scene** ([LevelSceneBuilder.cs](Assets/Scripts/Editor/LevelSceneBuilder.cs#L39)). כל ערך אפשר לשנות ב-Inspector של הרכיבים, ולבנות מחדש רק את החלק שהשתנה (⋮ ← Rebuild).
+כל הסצנה נבנית בקוד מתוך התפריט **Tools ← Perfect Heist 3D ← Build Level Scene** ([LevelSceneBuilder.cs](Assets/Scripts/Editor/LevelSceneBuilder.cs#L87)). כל ערך אפשר לשנות ב-Inspector של הרכיבים, ולבנות מחדש רק את החלק שהשתנה (⋮ ← Rebuild).
 
 ### עולם תלת-ממדי עם Terrain
-* **צורת הגבעה** מחושבת בקוד טהור ב-[TerrainShape.cs](Assets/Scripts/Core/TerrainShape.cs#L68):
+* **צורת הגבעה** מחושבת בקוד טהור ב-[TerrainShape.cs](Assets/Scripts/Core/TerrainShape.cs#L73):
   * רחוב ישר בגובה קומת הקרקע;
-  * [מצוק](Assets/Scripts/Core/TerrainShape.cs#L89) מאחורי החנות, שעולה קומה אחת לחצר;
-  * [שביל](Assets/Scripts/Core/TerrainShape.cs#L96) בשיפוע מתון;
-  * [גבעות](Assets/Scripts/Core/TerrainShape.cs#L103) מסביב, עם רעש Perlin.
+  * [מצוק](Assets/Scripts/Core/TerrainShape.cs#L94) מאחורי החנות, שעולה קומה אחת לחצר;
+  * [שביל](Assets/Scripts/Core/TerrainShape.cs#L101) בשיפוע מתון;
+  * [גבעות](Assets/Scripts/Core/TerrainShape.cs#L108) מסביב, עם רעש Perlin.
 * [TerrainBuilder.cs](Assets/Scripts/World/TerrainBuilder.cs#L51) כותב את הגבהים ל-Terrain של יוניטי ו[צובע](Assets/Scripts/World/TerrainBuilder.cs#L102) חמש שכבות: כביש, מדרכה, דשא, שביל עפר, וסלע איפה שהשיפוע תלול.
-  * את המרקמים הוא [מייצר בעצמו](Assets/Scripts/World/TerrainBuilder.cs#L138), כך שהם חוזרים בלי תפרים.
+  * את המרקמים הוא [מייצר בעצמו](Assets/Scripts/World/TerrainBuilder.cs#L144), כך שהם חוזרים בלי תפרים.
 * **החנות** נבנית ב-[StoreBuilder.cs](Assets/Scripts/World/StoreBuilder.cs):
-  * [רצפות](Assets/Scripts/World/StoreBuilder.cs#L149) עם חור מעל המדרגות;
-  * [קירות](Assets/Scripts/World/StoreBuilder.cs#L178) עם דלתות וחלונות, שנחתכים לפי [WallMath.cs](Assets/Scripts/Core/WallMath.cs#L45);
-  * [מדרגות](Assets/Scripts/World/StoreBuilder.cs#L213);
-  * [ויטרינות](Assets/Scripts/World/StoreBuilder.cs#L255).
+  * [רצפות](Assets/Scripts/World/StoreBuilder.cs#L180) עם חור מעל המדרגות;
+  * [קירות](Assets/Scripts/World/StoreBuilder.cs#L209) עם דלתות וחלונות, שנחתכים לפי [WallMath.cs](Assets/Scripts/Core/WallMath.cs#L45);
+  * [מדרגות](Assets/Scripts/World/StoreBuilder.cs#L244);
+  * [ויטרינות](Assets/Scripts/World/StoreBuilder.cs#L288).
 * **הרחוב**, כלומר רכב המילוט, הפנסים, הקירות הבלתי-נראים בקצה המפה ונקודות הסיור בחוץ, נבנה ב-[StreetBuilder.cs](Assets/Scripts/World/StreetBuilder.cs).
 
 ### תנועה בתלת-ממד
-* [PlayerMover.cs](Assets/Scripts/Player/PlayerMover.cs#L51) מבוסס על CharacterKeyboardMover מהשיעור. הוא מזיז את הפורץ עם CharacterController וכוח משיכה, ו[מתרגם את מקשי ה-2D לכיוון על הקרקע](Assets/Scripts/Player/PlayerMover.cs#L86) ביחס למצלמה.
-  * בהתגנבות [הגוף נמוך יותר](Assets/Scripts/Player/PlayerMover.cs#L95).
-* [ThirdPersonCamera.cs](Assets/Scripts/Player/ThirdPersonCamera.cs#L38) מסתובבת עם העכבר. אם יש קיר בינה לבין הפורץ, [Sphere cast](Assets/Scripts/Player/ThirdPersonCamera.cs#L54) מקרב אותה, כדי שלא תראה דרך קירות בתוך החנות.
+* [PlayerMover.cs](Assets/Scripts/Player/PlayerMover.cs#L52) מבוסס על CharacterKeyboardMover מהשיעור. הוא מזיז את הפורץ עם CharacterController וכוח משיכה, ו[מתרגם את מקשי ה-2D לכיוון על הקרקע](Assets/Scripts/Player/PlayerMover.cs#L87) ביחס למצלמה.
+  * בהתגנבות [הגוף נמוך יותר](Assets/Scripts/Player/PlayerMover.cs#L96).
+* [ThirdPersonCamera.cs](Assets/Scripts/Player/ThirdPersonCamera.cs#L40) מסתובבת עם העכבר. אם יש קיר בינה לבין הפורץ, [Sphere cast](Assets/Scripts/Player/ThirdPersonCamera.cs#L56) מקרב אותה, כדי שלא תראה דרך קירות בתוך החנות.
 * [PlayerNoise.cs](Assets/Scripts/Player/PlayerNoise.cs#L22) קובע את מרחק השמיעה: 10 מטר בריצה, 4 בהליכה ו-1.2 בהתגנבות.
 
 ### מציאת מסלול (NavMesh)
-* לשומרים יש NavMeshAgent. ה-NavMesh נאפה [בזמן ריצה](Assets/Scripts/World/LevelRandomizer.cs#L100) עם NavMeshSurface, מכיוון שהצמחייה האקראית משנה בכל משחק איפה אפשר ללכת.
+* לשומרים יש NavMeshAgent. ה-NavMesh נאפה [בזמן ריצה](Assets/Scripts/World/LevelRandomizer.cs#L133) עם NavMeshSurface, מכיוון שהצמחייה האקראית משנה בכל משחק איפה אפשר ללכת.
 * ה-NavMesh כולל את ה-Terrain, את שתי הקומות, את המדרגות ואת השביל. כך שומר שרודף אחריכם מוצא את הדרך במדרגות או סביב הגבעה בעצמו.
 
 ### מכונת מצבים
@@ -69,19 +69,19 @@ Patrol ──(רואה קצת / שומע)──► Suspicious ──(הגיע + 
 
 * [הערנות](Assets/Scripts/Core/GuardBrain.cs#L112) עולה מהר יותר כשהפורץ קרוב, ויורדת כשלא רואים אותו.
 * [GuardSenses.cs](Assets/Scripts/Guards/GuardSenses.cs#L35) הן העיניים והאוזניים:
-  * הפורץ צריך להיות בתוך חרוט הראייה ([VisionMath.cs](Assets/Scripts/Core/VisionMath.cs#L12));
+  * הפורץ צריך להיות בתוך חרוט הראייה ([VisionMath.cs](Assets/Scripts/Core/VisionMath.cs#L17));
   * [Raycast](Assets/Scripts/Guards/GuardSenses.cs#L43) בודק שאין קיר או שיח באמצע;
   * השמיעה עוברת גם דרך קירות.
-* [GuardController.cs](Assets/Scripts/Guards/GuardController.cs#L85) מחבר את החושים, המוח וה-NavMeshAgent.
-  * [בכל מעבר מצב](Assets/Scripts/Guards/GuardController.cs#L103) הוא משנה מהירות ויעד: סיור לאורך המסלול, הליכה למקום החשוד, ו[ריצה אחרי הפורץ ותפיסה](Assets/Scripts/Guards/GuardController.cs#L138).
+* [GuardController.cs](Assets/Scripts/Guards/GuardController.cs#L87) מחבר את החושים, המוח וה-NavMeshAgent.
+  * [בכל מעבר מצב](Assets/Scripts/Guards/GuardController.cs#L105) הוא משנה מהירות ויעד: סיור לאורך המסלול, הליכה למקום החשוד, ו[ריצה אחרי הפורץ ותפיסה](Assets/Scripts/Guards/GuardController.cs#L140).
 * [GuardAlertIcon.cs](Assets/Scripts/Guards/GuardAlertIcon.cs) מציג "?" צהוב או "!" אדום מעל השומר, ומאדים את הפנס שלו כשהוא רודף.
 
 ### יצירת שלב אקראי
-[LevelRandomizer.cs](Assets/Scripts/World/LevelRandomizer.cs#L80) בונה את החלקים המשתנים מתוך **seed** אחד. הוא מופיע על המסך, ואפשר לקבוע אותו ב-Inspector (0 = חדש בכל פעם). אותו seed תמיד בונה אותו שלב:
-* [עצים, שיחים וסלעים](Assets/Scripts/World/LevelRandomizer.cs#L181) מפוזרים ב"זריקת חצים" ([SeededPlacement.Scatter](Assets/Scripts/Core/SeededPlacement.cs#L16)): נקודה אקראית נפסלת אם היא קרובה מדי לנקודה אחרת, או [שוברת חוק](Assets/Scripts/World/LevelRandomizer.cs#L211) (רחוב, שביל, חנות, שיפוע תלול, נקודת סיור). הם משמשים מסתור, כי השיחים חוסמים את קו הראייה.
-* [באילו ויטרינות יש תכשיטים](Assets/Scripts/World/LevelRandomizer.cs#L114) נקבע בבחירה בלי חזרות ([PickDistinct](Assets/Scripts/Core/SeededPlacement.cs#L50), בעזרת ערבוב Fisher-Yates).
-* [איפה הכספת עם היהלום](Assets/Scripts/World/LevelRandomizer.cs#L126): אחד משלושה מקומות בקומה העליונה.
-* [מסלול הסיור של כל שומר](Assets/Scripts/World/LevelRandomizer.cs#L161): 3 עד 5 נקודות מהאזור שלו, בסדר אקראי.
+[LevelRandomizer.cs](Assets/Scripts/World/LevelRandomizer.cs#L113) בונה את החלקים המשתנים מתוך **seed** אחד. הוא מופיע על המסך, ואפשר לקבוע אותו ב-Inspector (0 = חדש בכל פעם). אותו seed תמיד בונה אותו שלב:
+* [עצים, שיחים וסלעים](Assets/Scripts/World/LevelRandomizer.cs#L214) מפוזרים ב"זריקת חצים" ([SeededPlacement.Scatter](Assets/Scripts/Core/SeededPlacement.cs#L16)): נקודה אקראית נפסלת אם היא קרובה מדי לנקודה אחרת, או [שוברת חוק](Assets/Scripts/World/LevelRandomizer.cs#L244) (רחוב, שביל, חנות, שיפוע תלול, נקודת סיור). הם משמשים מסתור, כי השיחים חוסמים את קו הראייה.
+* [באילו ויטרינות יש תכשיטים](Assets/Scripts/World/LevelRandomizer.cs#L147) נקבע בבחירה בלי חזרות ([PickDistinct](Assets/Scripts/Core/SeededPlacement.cs#L50), בעזרת ערבוב Fisher-Yates).
+* [איפה הכספת עם היהלום](Assets/Scripts/World/LevelRandomizer.cs#L159): אחד משלושה מקומות בקומה העליונה.
+* [מסלול הסיור של כל שומר](Assets/Scripts/World/LevelRandomizer.cs#L194): 3 עד 5 נקודות מהאזור שלו, בסדר אקראי.
 
 ### מהלך המשחק
 * [HeistGame.cs](Assets/Scripts/Game/HeistGame.cs#L73) מנהל את השלבים: תדריך, משחק, בריחה או תפיסה. בסוף אפשר [לשחק שוב](Assets/Scripts/Game/HeistGame.cs#L93) באותו שלב או בשלב חדש.

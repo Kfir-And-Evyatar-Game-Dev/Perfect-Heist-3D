@@ -27,13 +27,15 @@ public class ThirdPersonCamera : MonoBehaviour
     public float collisionRadius = 0.25f;
 
     [Tooltip("Layers the camera bumps into (not the characters).")]
-    public LayerMask collisionLayers = ~(1 << 2);
+    public LayerMask collisionLayers = ~(1 << IgnoreRaycastLayer);
+    const int IgnoreRaycastLayer = 2;
 
     /// <summary>When false (menus), the mouse doesn't turn the camera.</summary>
     public bool InputEnabled { get; set; } = true;
 
     public float Yaw { get; set; }
-    float pitch = 20f;
+    const float StartPitch = 20f; // degrees, looking slightly down at the burglar
+    float pitch = StartPitch;
 
     void LateUpdate()
     {

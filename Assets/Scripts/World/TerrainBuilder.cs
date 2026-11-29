@@ -135,6 +135,12 @@ public class TerrainBuilder : MonoBehaviour
     /// A small texture with soft blotches and speckles. Built only from waves that repeat
     /// exactly across the texture and from per-pixel noise, so it tiles without seams.
     /// </summary>
+    // Texture noise: wave counts across the texture (whole numbers, so the texture tiles), strengths and per-layer phase.
+    const float BlotchWavesU = 2f, BlotchWavesV = 3f, BlotchStrength = 0.08f;
+    const float DiagonalWavesU = 5f, DiagonalWavesV = 4f, DiagonalStrength = 0.05f;
+    const float PhaseU = 0.3f, PhaseV = 0.7f;
+    const float SpeckleStrength = 0.18f;
+
     Texture2D NoiseTexture(Color color, int seed)
     {
         var texture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, true) { name = "Layer texture " + seed };
@@ -145,9 +151,9 @@ public class TerrainBuilder : MonoBehaviour
             for (int x = 0; x < textureSize; x++)
             {
                 float u = x / (float)textureSize, v = y / (float)textureSize;
-                float blotch = Mathf.Sin(tau * (u * 2f + seed * 0.3f)) * Mathf.Sin(tau * (v * 3f + seed * 0.7f)) * 0.08f
-                             + Mathf.Sin(tau * (u * 5f + v * 4f)) * 0.05f;
-                float speckle = ((float)rng.NextDouble() - 0.5f) * 0.18f;
+                float blotch = Mathf.Sin(tau * (u * BlotchWavesU + seed * PhaseU)) * Mathf.Sin(tau * (v * BlotchWavesV + seed * PhaseV)) * BlotchStrength
+                             + Mathf.Sin(tau * (u * DiagonalWavesU + v * DiagonalWavesV)) * DiagonalStrength;
+                float speckle = ((float)rng.NextDouble() - 0.5f) * SpeckleStrength; // -0.5..0.5
                 float shade = 1f + blotch + speckle;
                 texture.SetPixel(x, y, new Color(color.r * shade, color.g * shade, color.b * shade, 1f));
             }

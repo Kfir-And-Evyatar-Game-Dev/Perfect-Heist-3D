@@ -31,6 +31,33 @@ public class HeistHud : MonoBehaviour
     public Color panelColor = new Color(0.03f, 0.04f, 0.08f, 0.88f);
     public Vector2 referenceResolution = new Vector2(1920f, 1080f);
 
+    // ---------- Layout (pixels at the reference resolution) ----------
+    const float MatchWidthAndHeight = 0.5f;       // scale with both screen width and height
+    const int HudFontSize = 34, WarningFontSize = 40, PromptFontSize = 40, SmallFontSize = 26;
+    const int TitleFontSize = 86, StoryFontSize = 36, ControlsFontSize = 30, SeedFontSize = 28;
+    const int EndTitleFontSize = 90, EndDetailsFontSize = 38, ButtonFontSize = 36;
+    static readonly Vector2 TopLeft = new Vector2(0f, 1f), TopRight = new Vector2(1f, 1f), TopCenter = new Vector2(0.5f, 1f);
+    static readonly Vector2 BottomLeft = new Vector2(0f, 0f), BottomRight = new Vector2(1f, 0f), BottomCenter = new Vector2(0.5f, 0f);
+    static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
+    static readonly Vector2 ObjectivePos = new Vector2(40f, -30f), ObjectiveBox = new Vector2(1100f, 120f);
+    static readonly Vector2 LootPos = new Vector2(-40f, -30f), LootBox = new Vector2(700f, 60f);
+    static readonly Vector2 WarningPos = new Vector2(0f, -110f), PromptPos = new Vector2(0f, 160f), CenterLineBox = new Vector2(1200f, 60f);
+    static readonly Vector2 SeedPos = new Vector2(-30f, 20f), SeedBox = new Vector2(600f, 40f);
+    static readonly Vector2 KeysPos = new Vector2(30f, 20f), KeysBox = new Vector2(900f, 40f);
+    static readonly Vector2 TitlePos = new Vector2(0f, 330f), TitleBox = new Vector2(1500f, 120f);
+    static readonly Vector2 StoryPos = new Vector2(0f, 140f), StoryBox = new Vector2(1400f, 230f);
+    static readonly Vector2 ControlsPos = new Vector2(0f, -40f), ControlsBox = new Vector2(1500f, 110f);
+    static readonly Vector2 BriefSeedPos = new Vector2(0f, -140f), BriefSeedBox = new Vector2(1400f, 50f);
+    static readonly Vector2 StartButtonPos = new Vector2(-220f, -260f), LayoutButtonPos = new Vector2(220f, -260f);
+    static readonly Vector2 EndTitlePos = new Vector2(0f, 200f), EndTitleBox = new Vector2(1500f, 130f);
+    static readonly Vector2 EndDetailsPos = new Vector2(0f, 30f), EndDetailsBox = new Vector2(1400f, 180f);
+    static readonly Vector2 RetryButtonPos = new Vector2(-240f, -180f), NewLayoutButtonPos = new Vector2(240f, -180f);
+    static readonly Vector2 ButtonSize = new Vector2(380f, 90f);
+    static readonly Vector2 OutlineOffset = new Vector2(2f, -2f);
+    static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.8f);
+    static readonly Color ButtonTextColor = new Color(0.08f, 0.08f, 0.1f);
+    const string KeysHint = "Shift run   C sneak   E take   Esc mouse";
+
     Font font;
     Text objective, lootText, prompt, warning, seedText;
     GameObject briefing, ending;
@@ -57,7 +84,7 @@ public class HeistHud : MonoBehaviour
         CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = referenceResolution;
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.matchWidthOrHeight = MatchWidthAndHeight;
         canvasGo.AddComponent<GraphicRaycaster>();
 
         if (FindAnyObjectByType<EventSystem>() == null)
@@ -68,32 +95,32 @@ public class HeistHud : MonoBehaviour
         }
 
         Transform root = canvasGo.transform;
-        objective = Label(root, "", 34, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(1100f, 120f));
-        lootText = Label(root, "", 34, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(-40f, -30f), new Vector2(700f, 60f));
-        warning = Label(root, "", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1200f, 60f));
-        prompt = Label(root, "", 40, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0f, 160f), new Vector2(1200f, 60f));
-        seedText = Label(root, "", 26, TextAnchor.LowerRight, new Vector2(1f, 0f), new Vector2(-30f, 20f), new Vector2(600f, 40f));
-        Label(root, "Shift run   C sneak   E take   Esc mouse", 26, TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(30f, 20f), new Vector2(900f, 40f));
+        objective = Label(root, "", HudFontSize, TextAnchor.UpperLeft, TopLeft, ObjectivePos, ObjectiveBox);
+        lootText = Label(root, "", HudFontSize, TextAnchor.UpperRight, TopRight, LootPos, LootBox);
+        warning = Label(root, "", WarningFontSize, TextAnchor.UpperCenter, TopCenter, WarningPos, CenterLineBox);
+        prompt = Label(root, "", PromptFontSize, TextAnchor.LowerCenter, BottomCenter, PromptPos, CenterLineBox);
+        seedText = Label(root, "", SmallFontSize, TextAnchor.LowerRight, BottomRight, SeedPos, SeedBox);
+        Label(root, KeysHint, SmallFontSize, TextAnchor.LowerLeft, BottomLeft, KeysPos, KeysBox);
         warning.color = dangerColor;
         prompt.color = accentColor;
 
         briefing = Panel(root, "Briefing");
-        Text t = Label(briefing.transform, title, 86, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(1500f, 120f));
+        Text t = Label(briefing.transform, title, TitleFontSize, TextAnchor.MiddleCenter, Middle, TitlePos, TitleBox);
         t.color = accentColor;
         t.fontStyle = FontStyle.Bold;
-        Label(briefing.transform, story, 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(1400f, 230f));
-        Label(briefing.transform, controls, 30, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(1500f, 110f)).color = accentColor;
-        Label(briefing.transform, "Layout seed: " + randomizer.Seed + "  (every seed builds a different store night)", 28,
-              TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, -140f), new Vector2(1400f, 50f));
-        Button(briefing.transform, "Start the heist", new Vector2(-220f, -260f), game.StartHeist);
-        Button(briefing.transform, "Another layout", new Vector2(220f, -260f), game.ShowAnotherLayout);
+        Label(briefing.transform, story, StoryFontSize, TextAnchor.MiddleCenter, Middle, StoryPos, StoryBox);
+        Label(briefing.transform, controls, ControlsFontSize, TextAnchor.MiddleCenter, Middle, ControlsPos, ControlsBox).color = accentColor;
+        Label(briefing.transform, "Layout seed: " + randomizer.Seed + "  (every seed builds a different store night)", SeedFontSize,
+              TextAnchor.MiddleCenter, Middle, BriefSeedPos, BriefSeedBox);
+        Button(briefing.transform, "Start the heist", StartButtonPos, game.StartHeist);
+        Button(briefing.transform, "Another layout", LayoutButtonPos, game.ShowAnotherLayout);
 
         ending = Panel(root, "Ending");
-        endTitle = Label(ending.transform, "", 90, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(1500f, 130f));
+        endTitle = Label(ending.transform, "", EndTitleFontSize, TextAnchor.MiddleCenter, Middle, EndTitlePos, EndTitleBox);
         endTitle.fontStyle = FontStyle.Bold;
-        endDetails = Label(ending.transform, "", 38, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(1400f, 180f));
-        Button(ending.transform, "Retry this layout", new Vector2(-240f, -180f), () => game.Restart(false));
-        Button(ending.transform, "New layout", new Vector2(240f, -180f), () => game.Restart(true));
+        endDetails = Label(ending.transform, "", EndDetailsFontSize, TextAnchor.MiddleCenter, Middle, EndDetailsPos, EndDetailsBox);
+        Button(ending.transform, "Retry this layout", RetryButtonPos, () => game.Restart(false));
+        Button(ending.transform, "New layout", NewLayoutButtonPos, () => game.Restart(true));
         ending.SetActive(false);
     }
 
@@ -144,8 +171,8 @@ public class HeistHud : MonoBehaviour
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Overflow;
         Outline outline = go.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
-        outline.effectDistance = new Vector2(2f, -2f);
+        outline.effectColor = OutlineColor;
+        outline.effectDistance = OutlineOffset;
 
         RectTransform rt = label.rectTransform;
         rt.anchorMin = rt.anchorMax = rt.pivot = pivot;
@@ -175,12 +202,12 @@ public class HeistHud : MonoBehaviour
         Button button = go.AddComponent<Button>();
         button.onClick.AddListener(onClick);
         RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchorMin = rt.anchorMax = rt.pivot = Middle;
         rt.anchoredPosition = position;
-        rt.sizeDelta = new Vector2(380f, 90f);
+        rt.sizeDelta = ButtonSize;
 
-        Text label = Label(go.transform, text, 36, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, rt.sizeDelta);
-        label.color = new Color(0.08f, 0.08f, 0.1f);
+        Text label = Label(go.transform, text, ButtonFontSize, TextAnchor.MiddleCenter, Middle, Vector2.zero, rt.sizeDelta);
+        label.color = ButtonTextColor;
         label.fontStyle = FontStyle.Bold;
         Destroy(label.GetComponent<Outline>());
     }

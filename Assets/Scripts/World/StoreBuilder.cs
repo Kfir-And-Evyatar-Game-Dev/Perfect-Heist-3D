@@ -112,6 +112,37 @@ public class StoreBuilder : MonoBehaviour
     [HideInInspector] public List<Transform> groundPatrolMarkers = new List<Transform>();
     [HideInInspector] public List<Transform> upperPatrolMarkers = new List<Transform>();
 
+    // ---------- Fixed sizes of the store's details (meters) ----------
+    const float StairLanding = 0.5f;          // extra room in the floor hole in front of the first step
+    const float RailingThickness = 0.1f;
+    const float WindowGlassFraction = 0.3f;   // window glass is this part of the wall's thickness
+
+    const string SignText = "JEWELRY";
+    const float SignBelowCeiling = 0.4f;
+    const float SignInFrontOfWall = 0.35f;
+    const float SignTextInFront = 0.43f;      // the text floats just in front of the board
+    static readonly Vector3 SignSize = new Vector3(6f, 0.7f, 0.12f);
+    const float SignCharacterSize = 0.12f;
+    const int SignFontSize = 48;
+
+    const float JewelAboveCase = 0.12f;
+
+    // Furniture: center (x, height of the center above its floor, z) and size.
+    static readonly Vector3 CounterCenter = new Vector3(3f, 0.5f, 5.5f), CounterSize = new Vector3(10f, 1f, 0.8f);
+    static readonly Vector3 RegisterCenter = new Vector3(0f, 1.15f, 5.5f), RegisterSize = new Vector3(0.6f, 0.3f, 0.5f);
+    static readonly Vector3 Desk1Center = new Vector3(2f, 0.4f, -4f), Desk2Center = new Vector3(6f, 0.4f, -4f);
+    static readonly Vector3 DeskSize = new Vector3(2f, 0.8f, 1f);
+    static readonly Vector3 ShelvesSize = new Vector3(0.6f, 2f, 4f);
+    const float ShelvesZ = 2f, ShelvesFromWall = 0.6f;
+    static readonly Vector3 CabinetSize = new Vector3(1.2f, 1.4f, 0.6f);
+    const float CabinetX = -2f, CabinetFromWall = 0.5f;
+
+    // Ceiling lights (x, z on each floor).
+    const float LampBelowCeiling = 0.5f;
+    const float UpperLampDimming = 0.8f;
+    static readonly Vector2 GroundLampWest = new Vector2(-5f, -1f), GroundLampEast = new Vector2(5f, -1f);
+    static readonly Vector2 UpperLampWest = new Vector2(-4f, 1f), UpperLampEast = new Vector2(6f, 1f);
+
     Material wallMat, groundMat, upperMat, roofMat, glassMat, woodMat, metalMat;
 
     [ContextMenu("Rebuild store")]
@@ -143,7 +174,7 @@ public class StoreBuilder : MonoBehaviour
     }
 
     float HoleMaxX => -halfSize.x + wallThickness + stairWidth + wallThickness;
-    float HoleMinZ => stairStartZ - 0.5f;
+    float HoleMinZ => stairStartZ - StairLanding;
     float HoleMaxZ => stairStartZ + stairRun;
 
     void BuildFloors()
@@ -162,9 +193,9 @@ public class StoreBuilder : MonoBehaviour
         // A railing around the stair hole.
         float ry = floorHeight + railingHeight / 2f;
         Shapes.Box("Railing (side)", transform, new Vector3(HoleMaxX, ry, (HoleMinZ + HoleMaxZ) / 2f),
-                   new Vector3(0.1f, railingHeight, HoleMaxZ - HoleMinZ), woodMat);
+                   new Vector3(RailingThickness, railingHeight, HoleMaxZ - HoleMinZ), woodMat);
         Shapes.Box("Railing (front)", transform, new Vector3((-hw + HoleMaxX) / 2f, ry, HoleMinZ),
-                   new Vector3(HoleMaxX + hw, railingHeight, 0.1f), woodMat);
+                   new Vector3(HoleMaxX + hw, railingHeight, RailingThickness), woodMat);
     }
 
     void Slab(string name, float x0, float x1, float z0, float z1, float y, Material material)
@@ -196,7 +227,7 @@ public class StoreBuilder : MonoBehaviour
         {
             if (o.bottom > 0f) WallPiece(name + " (sill)", alongX, offset, o.Start, o.End, baseY, baseY + o.bottom, wallMat, wallThickness);
             if (o.top < floorHeight) WallPiece(name + " (lintel)", alongX, offset, o.Start, o.End, baseY + o.top, baseY + floorHeight, wallMat, wallThickness);
-            if (o.glass) WallPiece(name + " (glass)", alongX, offset, o.Start, o.End, baseY + o.bottom, baseY + o.top, glassMat, wallThickness * 0.3f);
+            if (o.glass) WallPiece(name + " (glass)", alongX, offset, o.Start, o.End, baseY + o.bottom, baseY + o.top, glassMat, wallThickness * WindowGlassFraction);
         }
     }
 
@@ -221,8 +252,10 @@ public class StoreBuilder : MonoBehaviour
         for (int i = 0; i < steps; i++)
         {
             float top = (i + 1) * rise;
-            Shapes.Box("Step " + (i + 1), stairs, new Vector3(x, top / 2f, stairStartZ + (i + 0.5f) * run),
-                       new Vector3(stairWidth, top, run), i % 2 == 0 ? woodMat : upperMat);
+            float middleOfStep = (i + 0.5f) * run;
+            bool even = i % 2 == 0; // steps alternate between two woods
+            Shapes.Box("Step " + (i + 1), stairs, new Vector3(x, top / 2f, stairStartZ + middleOfStep),
+                       new Vector3(stairWidth, top, run), even ? woodMat : upperMat);
         }
     }
 
@@ -235,17 +268,17 @@ public class StoreBuilder : MonoBehaviour
 
     void BuildSign()
     {
-        Shapes.Box("Sign", transform, new Vector3(0f, floorHeight - 0.4f, -halfSize.y - 0.35f),
-                                     new Vector3(6f, 0.7f, 0.12f), woodMat, false);
+        float signY = floorHeight - SignBelowCeiling;
+        Shapes.Box("Sign", transform, new Vector3(0f, signY, -halfSize.y - SignInFrontOfWall), SignSize, woodMat, false);
         var textGo = new GameObject("Sign Text");
         textGo.transform.SetParent(transform, false);
-        textGo.transform.localPosition = new Vector3(0f, floorHeight - 0.4f, -halfSize.y - 0.43f);
+        textGo.transform.localPosition = new Vector3(0f, signY, -halfSize.y - SignTextInFront);
         TextMesh text = textGo.AddComponent<TextMesh>();
-        text.text = "JEWELRY";
+        text.text = SignText;
         text.anchor = TextAnchor.MiddleCenter;
         text.alignment = TextAlignment.Center;
-        text.characterSize = 0.12f;
-        text.fontSize = 48;
+        text.characterSize = SignCharacterSize;
+        text.fontSize = SignFontSize;
         text.color = signColor;
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.font = font;
@@ -265,29 +298,34 @@ public class StoreBuilder : MonoBehaviour
             Shapes.Box("Base", root, new Vector3(0f, caseSize.y / 2f, 0f), caseSize, woodMat);
             Shapes.Box("Glass", root, new Vector3(0f, caseSize.y + caseGlassHeight / 2f, 0f),
                        new Vector3(caseSize.x, caseGlassHeight, caseSize.z), glassMat, false);
-            caseSpots.Add(Shapes.Marker("Jewel Spot", root, new Vector3(0f, caseSize.y + 0.12f, 0f)));
+            caseSpots.Add(Shapes.Marker("Jewel Spot", root, new Vector3(0f, caseSize.y + JewelAboveCase, 0f)));
         }
     }
 
     void BuildFurniture()
     {
-        Shapes.Box("Counter", transform, new Vector3(3f, 0.5f, 5.5f), new Vector3(10f, 1f, 0.8f), woodMat);
-        Shapes.Box("Cash Register", transform, new Vector3(0f, 1.15f, 5.5f), new Vector3(0.6f, 0.3f, 0.5f), metalMat);
+        Shapes.Box("Counter", transform, CounterCenter, CounterSize, woodMat);
+        Shapes.Box("Cash Register", transform, RegisterCenter, RegisterSize, metalMat);
 
-        float y = floorHeight;
-        Shapes.Box("Desk 1", transform, new Vector3(2f, y + 0.4f, -4f), new Vector3(2f, 0.8f, 1f), woodMat);
-        Shapes.Box("Desk 2", transform, new Vector3(6f, y + 0.4f, -4f), new Vector3(2f, 0.8f, 1f), woodMat);
-        Shapes.Box("Shelves", transform, new Vector3(halfSize.x - 0.6f, y + 1f, 2f), new Vector3(0.6f, 2f, 4f), woodMat);
-        Shapes.Box("Filing Cabinet", transform, new Vector3(-2f, y + 0.7f, halfSize.y - 0.5f), new Vector3(1.2f, 1.4f, 0.6f), metalMat);
+        Vector3 up = Vector3.up * floorHeight;
+        Shapes.Box("Desk 1", transform, up + Desk1Center, DeskSize, woodMat);
+        Shapes.Box("Desk 2", transform, up + Desk2Center, DeskSize, woodMat);
+        // Shelves and cabinet stand on the floor, against the east and north walls.
+        Shapes.Box("Shelves", transform, up + new Vector3(halfSize.x - ShelvesFromWall, ShelvesSize.y / 2f, ShelvesZ), ShelvesSize, woodMat);
+        Shapes.Box("Filing Cabinet", transform, up + new Vector3(CabinetX, CabinetSize.y / 2f, halfSize.y - CabinetFromWall), CabinetSize, metalMat);
     }
 
     void BuildLights()
     {
-        Shapes.PointLight("Light Ground West", transform, new Vector3(-5f, floorHeight - 0.5f, -1f), lampColor, lampIntensity, lampRange);
-        Shapes.PointLight("Light Ground East", transform, new Vector3(5f, floorHeight - 0.5f, -1f), lampColor, lampIntensity, lampRange);
-        Shapes.PointLight("Light Upper West", transform, new Vector3(-4f, 2f * floorHeight - 0.5f, 1f), lampColor, lampIntensity * 0.8f, lampRange);
-        Shapes.PointLight("Light Upper East", transform, new Vector3(6f, 2f * floorHeight - 0.5f, 1f), lampColor, lampIntensity * 0.8f, lampRange);
+        float ground = floorHeight - LampBelowCeiling, upper = 2f * floorHeight - LampBelowCeiling;
+        CeilingLight("Light Ground West", GroundLampWest, ground, lampIntensity);
+        CeilingLight("Light Ground East", GroundLampEast, ground, lampIntensity);
+        CeilingLight("Light Upper West", UpperLampWest, upper, lampIntensity * UpperLampDimming);
+        CeilingLight("Light Upper East", UpperLampEast, upper, lampIntensity * UpperLampDimming);
     }
+
+    void CeilingLight(string name, Vector2 xz, float y, float intensity) =>
+        Shapes.PointLight(name, transform, new Vector3(xz.x, y, xz.y), lampColor, intensity, lampRange);
 
     void BuildMarkers()
     {

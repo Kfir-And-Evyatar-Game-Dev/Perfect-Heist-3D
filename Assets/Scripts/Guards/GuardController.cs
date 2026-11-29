@@ -64,10 +64,12 @@ public class GuardController : MonoBehaviour
     }
 
     /// <summary>Puts the guard on the NavMesh at its first patrol point and starts it.</summary>
+    const float SnapToNavMeshDistance = 3f;
+
     public void Activate()
     {
         Vector3 start = route.Count > 0 ? route[0] : transform.position;
-        if (NavMesh.SamplePosition(start, out NavMeshHit hit, 3f, NavMesh.AllAreas)) start = hit.position;
+        if (NavMesh.SamplePosition(start, out NavMeshHit hit, SnapToNavMeshDistance, NavMesh.AllAreas)) start = hit.position;
         transform.position = start;
         agent.enabled = true;
         agent.Warp(start);

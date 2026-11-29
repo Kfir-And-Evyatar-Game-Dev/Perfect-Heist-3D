@@ -64,6 +64,11 @@ public class TerrainShapeSettings
 /// </summary>
 public static class TerrainShape
 {
+    /// <summary>Smallest value we divide by, so a zero setting never divides by zero.</summary>
+    const float MinDivisor = 0.01f;
+    /// <summary>The path ramp ends this many cliff widths behind the back wall (on the yard).</summary>
+    const float RampEndInCliffWidths = 2f;
+
     /// <summary>Ground height (meters) at world position (x, z).</summary>
     public static float Height(TerrainShapeSettings s, float x, float z)
     {
@@ -73,7 +78,7 @@ public static class TerrainShape
         float pathBlend = PathBlend(s, x);
         if (pathBlend > 0f)
         {
-            float rampEnd = s.BackZ + 2f * s.cliffWidth;
+            float rampEnd = s.BackZ + RampEndInCliffWidths * s.cliffWidth;
             float t = Mathf.Clamp01((z - s.FrontZ) / (rampEnd - s.FrontZ));
             float ramp = Mathf.Lerp(s.streetHeight, s.YardHeight, t);
             if (z >= s.FrontZ && z <= rampEnd) h = Mathf.Lerp(h, ramp, pathBlend);
@@ -81,14 +86,14 @@ public static class TerrainShape
 
         float hills = HillRise(s, x, z);
         float bumps = Mathf.PerlinNoise(x * s.noiseScale, z * s.noiseScale) * s.noiseHeight;
-        float bumpWeight = Mathf.Clamp01(hills / Mathf.Max(0.01f, s.noiseRampDistance * s.backHillSlope));
+        float bumpWeight = Mathf.Clamp01(hills / Mathf.Max(MinDivisor, s.noiseRampDistance * s.backHillSlope));
         return h + hills + bumps * bumpWeight;
     }
 
     /// <summary>Street level in front of the back wall, then a cliff up to the yard.</summary>
     static float BaseHeight(TerrainShapeSettings s, float z)
     {
-        float t = Mathf.Clamp01((z - s.BackZ) / Mathf.Max(0.01f, s.cliffWidth));
+        float t = Mathf.Clamp01((z - s.BackZ) / Mathf.Max(MinDivisor, s.cliffWidth));
         return Mathf.Lerp(s.streetHeight, s.YardHeight, Mathf.SmoothStep(0f, 1f, t));
     }
 
@@ -96,7 +101,7 @@ public static class TerrainShape
     public static float PathBlend(TerrainShapeSettings s, float x)
     {
         float outside = Mathf.Max(s.pathX.x - x, x - s.pathX.y, 0f);
-        return 1f - Mathf.Clamp01(outside / Mathf.Max(0.01f, s.pathEdge));
+        return 1f - Mathf.Clamp01(outside / Mathf.Max(MinDivisor, s.pathEdge));
     }
 
     /// <summary>Extra height of the hills behind the yard and on both sides of the valley.</summary>

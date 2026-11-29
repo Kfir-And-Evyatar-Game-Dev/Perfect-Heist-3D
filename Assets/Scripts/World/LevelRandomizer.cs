@@ -66,13 +66,46 @@ public class LevelRandomizer : MonoBehaviour
     public Color bushColor = new Color(0.15f, 0.32f, 0.14f);
     public Color rockColor = new Color(0.38f, 0.38f, 0.4f);
 
+    // ---------- Fixed sizes of the generated models (meters) ----------
+    const int MaxSeed = 100000;
+    const int IgnoreRaycastLayer = 2;                // loot is not seen by raycasts or the NavMesh
+    const float JewelSize = 0.22f;
+    const float DiamondSize = 0.35f;
+    const float GemGlow = 1.2f;                      // emission = gem color x this
+    static readonly Vector3 GemTilt = new Vector3(45f, 0f, 45f); // stands the cube on a corner, like a cut gem
+    static readonly Vector3 SafeBodyCenter = new Vector3(0f, 0.65f, 0f);
+    static readonly Vector3 SafeBodySize = new Vector3(1f, 1.3f, 0.9f);
+    static readonly Vector3 SafeDoorCenter = new Vector3(0f, 0.65f, 0.47f);
+    static readonly Vector3 SafeDoorSize = new Vector3(0.85f, 1.1f, 0.06f);
+    static readonly Vector3 DiamondInFrontOfSafe = new Vector3(0f, 1f, 0.8f);
+    static readonly Color SafeDoorColor = new Color(0.12f, 0.13f, 0.15f);
+
+    const float AreaInset = 1f;                      // keep cover this far inside the play-area walls
+    const float StoreMargin = 3f;                    // no cover this close to the store
+    const float PathMargin = 3f;                     // no cover this close to the hill path
+    const float BackDoorClearFactor = 2f;            // the back door gets keepClear x this
+
+    const float TreeMinHeight = 1.8f, TreeExtraHeight = 1.4f;
+    const float CrownMinSize = 2.2f, CrownExtraSize = 1.5f;
+    const float TrunkRadius = 0.35f;
+    const float CrownLift = 0.35f;                   // crown center above the trunk top (x crown size)
+    const float CrownTopLift = 0.8f, CrownTopScale = 0.65f;
+    static readonly Vector2 CrownTopOffset = new Vector2(0.3f, 0.2f);
+    const float BushMinWidth = 1.3f, BushExtraWidth = 0.9f;
+    const float BushMinHeight = 1.1f, BushExtraHeight = 0.5f;
+    const float BushCenterHeight = 0.45f;            // x bush height, so the bush sinks a little into the ground
+    const float RockMinSize = 0.6f, RockExtraSize = 1.1f;
+    const float RockLength = 1.3f, RockHeight = 0.8f, RockCenterHeight = 0.3f;
+    const float RockMaxTilt = 20f;
+    const float FullTurn = 360f;
+
     /// <summary>Set before reloading the scene to force a seed (Retry / New layout).</summary>
     public static int? NextSeed;
 
     /// <summary>The seed used for the current layout (shown on screen).</summary>
     public int Seed { get; private set; }
 
-    public static int NewSeed() => UnityEngine.Random.Range(1, 100000);
+    public static int NewSeed() => UnityEngine.Random.Range(1, MaxSeed);
 
     readonly List<Vector3> keepClearPoints = new List<Vector3>();
     Transform generated;
@@ -118,7 +151,7 @@ public class LevelRandomizer : MonoBehaviour
         {
             Color color = jewelColors[rng.Next(jewelColors.Length)];
             Transform glass = spot.parent.Find("Glass");
-            MakeLoot("Jewels", spot.position, 0.22f, color, SeededPlacement.Range(rng, jewelValue.x, jewelValue.y),
+            MakeLoot("Jewels", spot.position, JewelSize, color, SeededPlacement.Range(rng, jewelValue.x, jewelValue.y),
                      false, glass != null ? glass.gameObject : null);
         }
     }
@@ -135,19 +168,19 @@ public class LevelRandomizer : MonoBehaviour
         safe.SetPositionAndRotation(spot.position, Quaternion.LookRotation(toCenter.normalized));
 
         Material metal = store.SafeMaterial;
-        Material door = LevelMaterials.Get("Safe Door", new Color(0.12f, 0.13f, 0.15f));
-        Shapes.Box("Body", safe, new Vector3(0f, 0.65f, 0f), new Vector3(1f, 1.3f, 0.9f), metal);
-        GameObject doorGo = Shapes.Box("Door", safe, new Vector3(0f, 0.65f, 0.47f), new Vector3(0.85f, 1.1f, 0.06f), door, false);
+        Material door = LevelMaterials.Get("Safe Door", SafeDoorColor);
+        Shapes.Box("Body", safe, SafeBodyCenter, SafeBodySize, metal);
+        GameObject doorGo = Shapes.Box("Door", safe, SafeDoorCenter, SafeDoorSize, door, false);
 
-        MakeLoot("The Diamond", safe.TransformPoint(new Vector3(0f, 1f, 0.8f)), 0.35f, diamondColor, diamondValue, true, doorGo);
+        MakeLoot("The Diamond", safe.TransformPoint(DiamondInFrontOfSafe), DiamondSize, diamondColor, diamondValue, true, doorGo);
     }
 
     void MakeLoot(string name, Vector3 position, float size, Color color, int value, bool diamond, GameObject hide)
     {
-        Material material = LevelMaterials.Get(name, color, color * 1.2f);
+        Material material = LevelMaterials.Get(name, color, color * GemGlow);
         GameObject gem = Shapes.Make(PrimitiveType.Cube, name, generated, Vector3.zero, Vector3.one * size, material, false);
-        gem.transform.SetPositionAndRotation(position, Quaternion.Euler(45f, 0f, 45f));
-        gem.layer = 2; // not seen by raycasts or the NavMesh
+        gem.transform.SetPositionAndRotation(position, Quaternion.Euler(GemTilt));
+        gem.layer = IgnoreRaycastLayer;
 
         Loot loot = gem.AddComponent<Loot>();
         loot.displayName = name;
@@ -181,7 +214,7 @@ public class LevelRandomizer : MonoBehaviour
     void PlaceCover(System.Random rng)
     {
         Rect area = street.playArea;
-        area.xMin += 1f; area.yMin += 1f; area.xMax -= 1f; area.yMax -= 1f;
+        area.xMin += AreaInset; area.yMin += AreaInset; area.xMax -= AreaInset; area.yMax -= AreaInset;
         var placed = new List<Vector2>();
         bool Allowed(Vector2 p) => CanGrow(p) && placed.TrueForAll(q => (p - q).sqrMagnitude >= minSpacing * minSpacing);
 
@@ -212,15 +245,15 @@ public class LevelRandomizer : MonoBehaviour
     {
         TerrainShapeSettings s = terrainShape.shape;
         if (p.y < s.FrontZ) return false;                                   // street and sidewalk
-        if (TerrainShape.IsNearStore(s, p.x, p.y, 3f)) return false;
-        bool besidePath = p.x > s.pathX.x - 3f && p.x < s.pathX.y + 3f && p.y < s.BackZ + 3f * s.cliffWidth;
+        if (TerrainShape.IsNearStore(s, p.x, p.y, StoreMargin)) return false;
+        bool besidePath = p.x > s.pathX.x - PathMargin && p.x < s.pathX.y + PathMargin && p.y < s.BackZ + PathMargin * s.cliffWidth;
         if (besidePath) return false;
         if (TerrainShape.SlopeDegrees(s, p.x, p.y) > maxSlope) return false;
         Vector3 world = Ground(p);
         foreach (Vector3 c in keepClearPoints)
             if (Vector3.Distance(world, c) < keepClear) return false;
         Vector3 backDoor = store.transform.TransformPoint(new Vector3((store.porchX.x + store.porchX.y) / 2f, store.floorHeight, store.halfSize.y + store.porchDepth));
-        return Vector3.Distance(world, backDoor) > keepClear * 2f;
+        return Vector3.Distance(world, backDoor) > keepClear * BackDoorClearFactor;
     }
 
     Vector3 Ground(Vector2 p)
@@ -233,33 +266,35 @@ public class LevelRandomizer : MonoBehaviour
     void MakeTree(System.Random rng, Vector2 p, Material trunk, Material leaves)
     {
         Transform tree = Holder("Tree", p, rng);
-        float height = 1.8f + (float)rng.NextDouble() * 1.4f;
-        float crown = 2.2f + (float)rng.NextDouble() * 1.5f;
-        Shapes.Make(PrimitiveType.Cylinder, "Trunk", tree, new Vector3(0f, height / 2f, 0f), new Vector3(0.35f, height / 2f, 0.35f), trunk);
-        Shapes.Make(PrimitiveType.Sphere, "Crown", tree, new Vector3(0f, height + crown * 0.35f, 0f), Vector3.one * crown, leaves, false);
-        Shapes.Make(PrimitiveType.Sphere, "Crown Top", tree, new Vector3(0.3f, height + crown * 0.8f, 0.2f), Vector3.one * crown * 0.65f, leaves, false);
+        float height = TreeMinHeight + (float)rng.NextDouble() * TreeExtraHeight;
+        float crown = CrownMinSize + (float)rng.NextDouble() * CrownExtraSize;
+        Shapes.Make(PrimitiveType.Cylinder, "Trunk", tree, new Vector3(0f, height / 2f, 0f), new Vector3(TrunkRadius, height / 2f, TrunkRadius), trunk);
+        Shapes.Make(PrimitiveType.Sphere, "Crown", tree, new Vector3(0f, height + crown * CrownLift, 0f), Vector3.one * crown, leaves, false);
+        Shapes.Make(PrimitiveType.Sphere, "Crown Top", tree, new Vector3(CrownTopOffset.x, height + crown * CrownTopLift, CrownTopOffset.y),
+                    Vector3.one * crown * CrownTopScale, leaves, false);
     }
 
     void MakeBush(System.Random rng, Vector2 p, Material material)
     {
         Transform bush = Holder("Bush", p, rng);
-        float w = 1.3f + (float)rng.NextDouble() * 0.9f, h = 1.1f + (float)rng.NextDouble() * 0.5f;
-        Shapes.Make(PrimitiveType.Sphere, "Leaves", bush, new Vector3(0f, h * 0.45f, 0f), new Vector3(w, h, w), material);
+        float w = BushMinWidth + (float)rng.NextDouble() * BushExtraWidth;
+        float h = BushMinHeight + (float)rng.NextDouble() * BushExtraHeight;
+        Shapes.Make(PrimitiveType.Sphere, "Leaves", bush, new Vector3(0f, h * BushCenterHeight, 0f), new Vector3(w, h, w), material);
     }
 
     void MakeRock(System.Random rng, Vector2 p, Material material)
     {
         Transform rock = Holder("Rock", p, rng);
-        float s = 0.6f + (float)rng.NextDouble() * 1.1f;
-        GameObject body = Shapes.Box("Stone", rock, new Vector3(0f, s * 0.3f, 0f), new Vector3(s * 1.3f, s * 0.8f, s), material);
-        body.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f, 0f, (float)rng.NextDouble() * 20f);
+        float s = RockMinSize + (float)rng.NextDouble() * RockExtraSize;
+        GameObject body = Shapes.Box("Stone", rock, new Vector3(0f, s * RockCenterHeight, 0f), new Vector3(s * RockLength, s * RockHeight, s), material);
+        body.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * RockMaxTilt, 0f, (float)rng.NextDouble() * RockMaxTilt);
     }
 
     Transform Holder(string name, Vector2 p, System.Random rng)
     {
         Transform t = new GameObject(name).transform;
         t.SetParent(generated, false);
-        t.SetPositionAndRotation(Ground(p), Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
+        t.SetPositionAndRotation(Ground(p), Quaternion.Euler(0f, (float)rng.NextDouble() * FullTurn, 0f));
         return t;
     }
 }

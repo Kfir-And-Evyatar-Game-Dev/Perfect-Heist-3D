@@ -36,6 +36,31 @@ public class StreetBuilder : MonoBehaviour
         new Vector2(80f, 88f), new Vector2(62f, 88f), new Vector2(104f, 66f), new Vector2(92f, 58f),
     };
 
+    // Van model (meters, relative to the van's ground point; x = forward).
+    static readonly Vector3 VanBodyCenter = new Vector3(0f, 1.3f, 0f);
+    static readonly Vector3 VanBodySize = new Vector3(4.6f, 1.8f, 2f);
+    static readonly Vector3 WindshieldCenter = new Vector3(2.2f, 1.7f, 0f);
+    static readonly Vector3 WindshieldSize = new Vector3(0.25f, 0.7f, 1.8f);
+    static readonly Vector3 HeadlightsCenter = new Vector3(2.32f, 0.85f, 0f);
+    static readonly Vector3 HeadlightsSize = new Vector3(0.05f, 0.2f, 1.6f);
+    const float WheelX = 1.5f;          // front and back axle
+    const float WheelZ = 1f;            // left and right side
+    const float WheelRadius = 0.4f;
+    const float WheelWidth = 0.15f;
+    static readonly Color TireColor = new Color(0.05f, 0.05f, 0.05f);
+    static readonly Color VanWindowColor = new Color(0.1f, 0.12f, 0.15f);
+    static readonly Color VanLightsColor = new Color(1f, 0.9f, 0.6f);
+    static readonly Color VanLightsGlow = new Color(1f, 0.85f, 0.5f);
+
+    // Street lamp model.
+    const float PoleRadius = 0.15f;
+    const float BulbSize = 0.45f;
+    const float LightBelowBulb = 0.3f;
+    const float BulbGlow = 2f;          // emission = lamp color x this
+    static readonly Color PoleColor = new Color(0.12f, 0.12f, 0.14f);
+
+    const float BoundaryThickness = 1f;
+
     // Filled by Build(), read by the randomizer and the game.
     [HideInInspector] public List<Transform> outsidePatrolMarkers = new List<Transform>();
     [HideInInspector] public Transform playerStartMarker;
@@ -56,41 +81,41 @@ public class StreetBuilder : MonoBehaviour
     void BuildVan()
     {
         Material body = LevelMaterials.Get("Van", vanColor);
-        Material dark = LevelMaterials.Get("Tire", new Color(0.05f, 0.05f, 0.05f));
-        Material window = LevelMaterials.Get("Van Window", new Color(0.1f, 0.12f, 0.15f));
-        Material lights = LevelMaterials.Get("Van Lights", new Color(1f, 0.9f, 0.6f), new Color(1f, 0.85f, 0.5f));
+        Material dark = LevelMaterials.Get("Tire", TireColor);
+        Material window = LevelMaterials.Get("Van Window", VanWindowColor);
+        Material lights = LevelMaterials.Get("Van Lights", VanLightsColor, VanLightsGlow);
 
         Transform van = new GameObject("Getaway Van").transform;
         van.SetParent(transform, false);
         van.position = Ground(vanPosition);
         vanMarker = van;
 
-        Shapes.Box("Body", van, new Vector3(0f, 1.3f, 0f), new Vector3(4.6f, 1.8f, 2f), body);
-        Shapes.Box("Windshield", van, new Vector3(2.2f, 1.7f, 0f), new Vector3(0.25f, 0.7f, 1.8f), window, false);
-        Shapes.Box("Headlights", van, new Vector3(2.32f, 0.85f, 0f), new Vector3(0.05f, 0.2f, 1.6f), lights, false);
-        foreach (float x in new[] { -1.5f, 1.5f })
+        Shapes.Box("Body", van, VanBodyCenter, VanBodySize, body);
+        Shapes.Box("Windshield", van, WindshieldCenter, WindshieldSize, window, false);
+        Shapes.Box("Headlights", van, HeadlightsCenter, HeadlightsSize, lights, false);
+        foreach (float x in new[] { -WheelX, WheelX })
         {
-            foreach (float z in new[] { -1f, 1f })
+            foreach (float z in new[] { -WheelZ, WheelZ })
             {
-                GameObject wheel = Shapes.Make(PrimitiveType.Cylinder, "Wheel", van, new Vector3(x, 0.4f, z),
-                                               new Vector3(0.8f, 0.15f, 0.8f), dark, false);
-                wheel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                GameObject wheel = Shapes.Make(PrimitiveType.Cylinder, "Wheel", van, new Vector3(x, WheelRadius, z),
+                                               new Vector3(WheelRadius * 2f, WheelWidth, WheelRadius * 2f), dark, false);
+                wheel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // a cylinder stands up; lay it on its side
             }
         }
     }
 
     void BuildLamps()
     {
-        Material pole = LevelMaterials.Get("Lamp Pole", new Color(0.12f, 0.12f, 0.14f));
-        Material bulb = LevelMaterials.Get("Lamp Bulb", lampColor, lampColor * 2f);
+        Material pole = LevelMaterials.Get("Lamp Pole", PoleColor);
+        Material bulb = LevelMaterials.Get("Lamp Bulb", lampColor, lampColor * BulbGlow);
         for (int i = 0; i < lamps.Count; i++)
         {
             Transform lamp = new GameObject("Street Lamp " + (i + 1)).transform;
             lamp.SetParent(transform, false);
             lamp.position = Ground(lamps[i]);
-            Shapes.Make(PrimitiveType.Cylinder, "Pole", lamp, new Vector3(0f, lampHeight / 2f, 0f), new Vector3(0.15f, lampHeight / 2f, 0.15f), pole);
-            Shapes.Make(PrimitiveType.Sphere, "Bulb", lamp, new Vector3(0f, lampHeight, 0f), Vector3.one * 0.45f, bulb, false);
-            Shapes.PointLight("Light", lamp, new Vector3(0f, lampHeight - 0.3f, 0f), lampColor, lampIntensity, lampRange);
+            Shapes.Make(PrimitiveType.Cylinder, "Pole", lamp, new Vector3(0f, lampHeight / 2f, 0f), new Vector3(PoleRadius, lampHeight / 2f, PoleRadius), pole);
+            Shapes.Make(PrimitiveType.Sphere, "Bulb", lamp, new Vector3(0f, lampHeight, 0f), Vector3.one * BulbSize, bulb, false);
+            Shapes.PointLight("Light", lamp, new Vector3(0f, lampHeight - LightBelowBulb, 0f), lampColor, lampIntensity, lampRange);
         }
     }
 
@@ -100,10 +125,11 @@ public class StreetBuilder : MonoBehaviour
         walls.SetParent(transform, false);
         Rect r = playArea;
         float h = boundaryHeight, y = h / 2f;
-        Boundary(walls, new Vector3(r.center.x, y, r.yMin), new Vector3(r.width, h, 1f));
-        Boundary(walls, new Vector3(r.center.x, y, r.yMax), new Vector3(r.width, h, 1f));
-        Boundary(walls, new Vector3(r.xMin, y, r.center.y), new Vector3(1f, h, r.height));
-        Boundary(walls, new Vector3(r.xMax, y, r.center.y), new Vector3(1f, h, r.height));
+        float t = BoundaryThickness;
+        Boundary(walls, new Vector3(r.center.x, y, r.yMin), new Vector3(r.width, h, t));
+        Boundary(walls, new Vector3(r.center.x, y, r.yMax), new Vector3(r.width, h, t));
+        Boundary(walls, new Vector3(r.xMin, y, r.center.y), new Vector3(t, h, r.height));
+        Boundary(walls, new Vector3(r.xMax, y, r.center.y), new Vector3(t, h, r.height));
     }
 
     static void Boundary(Transform parent, Vector3 center, Vector3 size)

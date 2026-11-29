@@ -20,6 +20,54 @@ static class LevelSceneBuilder
     const string TerrainDataPath = "Assets/Level/JewelryHill.asset";
     const int CharacterLayer = 2; // "Ignore Raycast": guards' sight and the NavMesh skip the characters
 
+    // ---------- Burglar model (meters, from the feet) ----------
+    const float SpawnLift = 0.1f;                 // start a little above the ground so the controller does not stick
+    const float BodyHeight = 1.8f, BodyRadius = 0.35f, StepOffset = 0.35f, SlopeLimit = 50f;
+    static readonly Vector3 TorsoCenter = new Vector3(0f, 0.9f, 0f);
+    static readonly Vector3 BurglarTorsoSize = new Vector3(0.7f, 0.9f, 0.7f);
+    static readonly Vector3 BurglarFaceCenter = new Vector3(0f, 1.55f, 0.18f);
+    static readonly Vector3 FaceSize = new Vector3(0.38f, 0.3f, 0.2f);
+    static readonly Vector3 BeanieCenter = new Vector3(0f, 1.72f, 0f), BeanieSize = new Vector3(0.48f, 0.3f, 0.48f);
+    static readonly Vector3 BagCenter = new Vector3(0f, 1.05f, -0.38f), BagSize = new Vector3(0.5f, 0.6f, 0.35f);
+    static readonly Color SuitColor = new Color(0.08f, 0.08f, 0.1f);
+    static readonly Color BeanieColor = new Color(0.55f, 0.1f, 0.12f);
+    static readonly Color SkinColor = new Color(0.85f, 0.65f, 0.5f);
+    static readonly Color BagColor = new Color(0.45f, 0.38f, 0.25f);
+
+    // ---------- Camera ----------
+    static readonly Color NightSky = new Color(0.03f, 0.04f, 0.09f);
+    const float CameraFar = 300f, CameraNear = 0.1f;
+    static readonly Vector3 CameraStartOffset = new Vector3(0f, 3.5f, -5f);
+    const float CameraStartPitch = 20f;
+
+    // ---------- Guard model ----------
+    static readonly Vector3 GuardTorsoSize = new Vector3(0.75f, 0.9f, 0.75f);
+    static readonly Vector3 GuardFaceCenter = new Vector3(0f, 1.6f, 0.2f);
+    static readonly Vector3 CapCenter = new Vector3(0f, 1.82f, 0f), CapSize = new Vector3(0.5f, 0.08f, 0.5f);
+    static readonly Vector3 VisorCenter = new Vector3(0f, 1.77f, 0.27f), VisorSize = new Vector3(0.4f, 0.04f, 0.2f);
+    static readonly Vector3 FlashlightCenter = new Vector3(0.3f, 1.25f, 0.35f), FlashlightSize = new Vector3(0.08f, 0.15f, 0.08f);
+    static readonly Vector3 BeamStart = new Vector3(0.3f, 1.35f, 0.5f);
+    const float BeamDownTilt = 12f;
+    const float BeamRange = 16f, BeamAngle = 75f, BeamInnerAngle = 40f, BeamIntensity = 6f;
+    const float IconHeight = 2.5f;
+    const int IconFontSize = 64;
+    const float IconCharacterSize = 0.08f;
+    const float AgentRadius = 0.4f, AgentHeight = 1.8f, AgentTurnSpeed = 360f, AgentAcceleration = 14f, AgentStoppingDistance = 0.3f;
+    static readonly Color UniformColor = new Color(0.12f, 0.2f, 0.45f);
+    static readonly Color CapColor = new Color(0.05f, 0.06f, 0.1f);
+    static readonly Color FlashlightColor = new Color(0.8f, 0.8f, 0.7f), FlashlightGlow = new Color(1f, 1f, 0.8f);
+    static readonly Vector3 LieDown = new Vector3(90f, 0f, 0f); // turns a standing cylinder on its side
+
+    // ---------- NavMesh volume (around the play area) ----------
+    const float NavMeshCenterHeight = 15f, NavMeshHeight = 40f;
+
+    // ---------- Night lighting ----------
+    static readonly Color MoonColor = new Color(0.55f, 0.65f, 1f);
+    const float MoonIntensity = 0.45f;
+    static readonly Vector3 MoonAngle = new Vector3(45f, -35f, 0f);
+    static readonly Color AmbientColor = new Color(0.16f, 0.18f, 0.27f);
+    const float FogDensity = 0.012f;
+
     static readonly string[] BuiltRoots = { "Terrain", "Store", "Street", "Burglar", "Guards", "Game", "Moon", "Directional Light" };
 
     /// <summary>
@@ -144,25 +192,25 @@ static class LevelSceneBuilder
     static GameObject BuildBurglar(StreetBuilder street)
     {
         var go = new GameObject("Burglar");
-        go.transform.SetPositionAndRotation(street.playerStartMarker.position + Vector3.up * 0.1f, Quaternion.identity);
+        go.transform.SetPositionAndRotation(street.playerStartMarker.position + Vector3.up * SpawnLift, Quaternion.identity);
 
         CharacterController cc = go.AddComponent<CharacterController>();
-        cc.height = 1.8f;
-        cc.radius = 0.35f;
-        cc.center = new Vector3(0f, 0.9f, 0f);
-        cc.stepOffset = 0.35f;
-        cc.slopeLimit = 50f;
+        cc.height = BodyHeight;
+        cc.radius = BodyRadius;
+        cc.center = Vector3.up * (BodyHeight / 2f);
+        cc.stepOffset = StepOffset;
+        cc.slopeLimit = SlopeLimit;
 
         Transform body = new GameObject("Body").transform;
         body.SetParent(go.transform, false);
-        Material suit = LevelMaterials.Get("Burglar Suit", new Color(0.08f, 0.08f, 0.1f));
-        Material hat = LevelMaterials.Get("Burglar Beanie", new Color(0.55f, 0.1f, 0.12f));
-        Material skin = LevelMaterials.Get("Skin", new Color(0.85f, 0.65f, 0.5f));
-        Material bag = LevelMaterials.Get("Loot Bag", new Color(0.45f, 0.38f, 0.25f));
-        Shapes.Make(PrimitiveType.Capsule, "Torso", body, new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 0.9f, 0.7f), suit, false);
-        Shapes.Make(PrimitiveType.Sphere, "Face", body, new Vector3(0f, 1.55f, 0.18f), new Vector3(0.38f, 0.3f, 0.2f), skin, false);
-        Shapes.Make(PrimitiveType.Sphere, "Beanie", body, new Vector3(0f, 1.72f, 0f), new Vector3(0.48f, 0.3f, 0.48f), hat, false);
-        Shapes.Make(PrimitiveType.Sphere, "Bag", body, new Vector3(0f, 1.05f, -0.38f), new Vector3(0.5f, 0.6f, 0.35f), bag, false);
+        Material suit = LevelMaterials.Get("Burglar Suit", SuitColor);
+        Material hat = LevelMaterials.Get("Burglar Beanie", BeanieColor);
+        Material skin = LevelMaterials.Get("Skin", SkinColor);
+        Material bag = LevelMaterials.Get("Loot Bag", BagColor);
+        Shapes.Make(PrimitiveType.Capsule, "Torso", body, TorsoCenter, BurglarTorsoSize, suit, false);
+        Shapes.Make(PrimitiveType.Sphere, "Face", body, BurglarFaceCenter, FaceSize, skin, false);
+        Shapes.Make(PrimitiveType.Sphere, "Beanie", body, BeanieCenter, BeanieSize, hat, false);
+        Shapes.Make(PrimitiveType.Sphere, "Bag", body, BagCenter, BagSize, bag, false);
 
         PlayerMover mover = go.AddComponent<PlayerMover>();
         mover.body = body;
@@ -181,14 +229,14 @@ static class LevelSceneBuilder
             camera.tag = "MainCamera";
         }
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = new Color(0.03f, 0.04f, 0.09f);
-        camera.farClipPlane = 300f;
-        camera.nearClipPlane = 0.1f;
+        camera.backgroundColor = NightSky;
+        camera.farClipPlane = CameraFar;
+        camera.nearClipPlane = CameraNear;
 
         ThirdPersonCamera follow = camera.GetComponent<ThirdPersonCamera>();
         if (follow == null) follow = camera.gameObject.AddComponent<ThirdPersonCamera>();
         follow.target = burglar.transform;
-        camera.transform.SetPositionAndRotation(burglar.transform.position + new Vector3(0f, 3.5f, -5f), Quaternion.Euler(20f, 0f, 0f));
+        camera.transform.SetPositionAndRotation(burglar.transform.position + CameraStartOffset, Quaternion.Euler(CameraStartPitch, 0f, 0f));
         return camera;
     }
 
@@ -198,47 +246,47 @@ static class LevelSceneBuilder
         go.transform.SetParent(parent, false);
         go.transform.position = position;
 
-        Material uniform = LevelMaterials.Get("Guard Uniform", new Color(0.12f, 0.2f, 0.45f));
-        Material cap = LevelMaterials.Get("Guard Cap", new Color(0.05f, 0.06f, 0.1f));
-        Material skin = LevelMaterials.Get("Skin", new Color(0.85f, 0.65f, 0.5f));
-        Material torch = LevelMaterials.Get("Flashlight", new Color(0.8f, 0.8f, 0.7f), new Color(1f, 1f, 0.8f));
-        Shapes.Make(PrimitiveType.Capsule, "Torso", go.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.75f, 0.9f, 0.75f), uniform, false);
-        Shapes.Make(PrimitiveType.Sphere, "Face", go.transform, new Vector3(0f, 1.6f, 0.2f), new Vector3(0.38f, 0.3f, 0.2f), skin, false);
-        Shapes.Make(PrimitiveType.Cylinder, "Cap", go.transform, new Vector3(0f, 1.82f, 0f), new Vector3(0.5f, 0.08f, 0.5f), cap, false);
-        Shapes.Make(PrimitiveType.Cube, "Cap Visor", go.transform, new Vector3(0f, 1.77f, 0.27f), new Vector3(0.4f, 0.04f, 0.2f), cap, false);
-        Shapes.Make(PrimitiveType.Cylinder, "Flashlight Body", go.transform, new Vector3(0.3f, 1.25f, 0.35f), new Vector3(0.08f, 0.15f, 0.08f), torch, false)
-              .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        Material uniform = LevelMaterials.Get("Guard Uniform", UniformColor);
+        Material cap = LevelMaterials.Get("Guard Cap", CapColor);
+        Material skin = LevelMaterials.Get("Skin", SkinColor);
+        Material torch = LevelMaterials.Get("Flashlight", FlashlightColor, FlashlightGlow);
+        Shapes.Make(PrimitiveType.Capsule, "Torso", go.transform, TorsoCenter, GuardTorsoSize, uniform, false);
+        Shapes.Make(PrimitiveType.Sphere, "Face", go.transform, GuardFaceCenter, FaceSize, skin, false);
+        Shapes.Make(PrimitiveType.Cylinder, "Cap", go.transform, CapCenter, CapSize, cap, false);
+        Shapes.Make(PrimitiveType.Cube, "Cap Visor", go.transform, VisorCenter, VisorSize, cap, false);
+        Shapes.Make(PrimitiveType.Cylinder, "Flashlight Body", go.transform, FlashlightCenter, FlashlightSize, torch, false)
+              .transform.localRotation = Quaternion.Euler(LieDown);
 
         var lightGo = new GameObject("Flashlight Beam");
         lightGo.transform.SetParent(go.transform, false);
-        lightGo.transform.localPosition = new Vector3(0.3f, 1.35f, 0.5f);
-        lightGo.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
+        lightGo.transform.localPosition = BeamStart;
+        lightGo.transform.localRotation = Quaternion.Euler(BeamDownTilt, 0f, 0f);
         Light beam = lightGo.AddComponent<Light>();
         beam.type = LightType.Spot;
-        beam.range = 16f;
-        beam.spotAngle = 75f;
-        beam.innerSpotAngle = 40f;
-        beam.intensity = 6f;
+        beam.range = BeamRange;
+        beam.spotAngle = BeamAngle;
+        beam.innerSpotAngle = BeamInnerAngle;
+        beam.intensity = BeamIntensity;
         beam.shadows = LightShadows.None;
 
         var iconGo = new GameObject("Alert Icon");
         iconGo.transform.SetParent(go.transform, false);
-        iconGo.transform.localPosition = new Vector3(0f, 2.5f, 0f);
+        iconGo.transform.localPosition = Vector3.up * IconHeight;
         TextMesh icon = iconGo.AddComponent<TextMesh>();
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         icon.font = font;
         iconGo.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-        icon.fontSize = 64;
-        icon.characterSize = 0.08f;
+        icon.fontSize = IconFontSize;
+        icon.characterSize = IconCharacterSize;
         icon.anchor = TextAnchor.MiddleCenter;
         icon.fontStyle = FontStyle.Bold;
 
         NavMeshAgent agent = go.AddComponent<NavMeshAgent>();
-        agent.radius = 0.4f;
-        agent.height = 1.8f;
-        agent.angularSpeed = 360f;
-        agent.acceleration = 14f;
-        agent.stoppingDistance = 0.3f;
+        agent.radius = AgentRadius;
+        agent.height = AgentHeight;
+        agent.angularSpeed = AgentTurnSpeed;
+        agent.acceleration = AgentAcceleration;
+        agent.stoppingDistance = AgentStoppingDistance;
         agent.enabled = false;
 
         go.AddComponent<GuardSenses>();
@@ -271,8 +319,8 @@ static class LevelSceneBuilder
         NavMeshSurface surface = game.AddComponent<NavMeshSurface>();
         Rect area = street.playArea;
         surface.collectObjects = CollectObjects.Volume;
-        surface.center = new Vector3(area.center.x, 15f, area.center.y);
-        surface.size = new Vector3(area.width, 40f, area.height);
+        surface.center = new Vector3(area.center.x, NavMeshCenterHeight, area.center.y);
+        surface.size = new Vector3(area.width, NavMeshHeight, area.height);
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.layerMask = ~(1 << CharacterLayer);
 
@@ -306,18 +354,18 @@ static class LevelSceneBuilder
     {
         var moon = new GameObject("Moon").AddComponent<Light>();
         moon.type = LightType.Directional;
-        moon.color = new Color(0.55f, 0.65f, 1f);
-        moon.intensity = 0.45f;
+        moon.color = MoonColor;
+        moon.intensity = MoonIntensity;
         moon.shadows = LightShadows.None; // shadow maps break in some WebGL browsers (black screen)
-        moon.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+        moon.transform.rotation = Quaternion.Euler(MoonAngle);
 
         RenderSettings.skybox = null;
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.16f, 0.18f, 0.27f);
+        RenderSettings.ambientLight = AmbientColor;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.012f;
-        RenderSettings.fogColor = new Color(0.03f, 0.04f, 0.09f);
+        RenderSettings.fogDensity = FogDensity;
+        RenderSettings.fogColor = NightSky;
         RenderSettings.sun = moon;
     }
 }

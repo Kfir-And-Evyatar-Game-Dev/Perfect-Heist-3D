@@ -24,11 +24,13 @@ public static class LevelMaterials
     }
 
     /// <summary>Applies the color, glow and transparency to a URP Lit material.</summary>
+    const float GlassSmoothness = 0.9f, MattSmoothness = 0.25f;
+
     public static void Setup(Material m, string name, Color color, Color emission, bool transparent)
     {
         m.name = name;
         m.SetColor("_BaseColor", color);
-        m.SetFloat("_Smoothness", transparent ? 0.9f : 0.25f);
+        m.SetFloat("_Smoothness", transparent ? GlassSmoothness : MattSmoothness);
 
         if (emission.maxColorComponent > 0f)
         {

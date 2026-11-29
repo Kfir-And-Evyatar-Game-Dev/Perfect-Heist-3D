@@ -15,6 +15,9 @@ public class GuardAlertIcon : MonoBehaviour
     public Color suspiciousColor = new Color(1f, 0.85f, 0.2f);
     public Color chaseColor = new Color(1f, 0.25f, 0.2f);
 
+    [Tooltip("Alertness above this shows a faint \"?\" while the guard still patrols.")]
+    public float showQuestionAbove = 0.05f;
+
     Camera viewCamera;
 
     void LateUpdate()
@@ -27,7 +30,7 @@ public class GuardAlertIcon : MonoBehaviour
             case GuardState.Chase: Show("!", chaseColor); break;
             case GuardState.Suspicious:
             case GuardState.Search: Show("?", suspiciousColor); break;
-            default: Show(guard.Alertness > 0.05f ? "?" : "", Color.Lerp(Color.white, suspiciousColor, guard.Alertness)); break;
+            default: Show(guard.Alertness > showQuestionAbove ? "?" : "", Color.Lerp(Color.white, suspiciousColor, guard.Alertness)); break;
         }
         if (flashlight != null) flashlight.color = guard.State == GuardState.Chase ? chaseColor : calmLight;
 

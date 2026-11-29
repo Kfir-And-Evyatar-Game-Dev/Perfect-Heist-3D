@@ -8,15 +8,20 @@ using UnityEngine;
 /// </summary>
 public static class VisionMath
 {
+    /// <summary>Closer than this (meters), the target is "on top of" the eye and always seen.</summary>
+    const float SamePlace = 0.001f;
+    /// <summary>A forward vector shorter than this (squared) has no direction.</summary>
+    const float NoDirection = 0.0001f;
+
     /// <summary>True when the target is within range and within halfAngle degrees of the forward direction.</summary>
     public static bool InViewCone(Vector3 eye, Vector3 forward, Vector3 target, float range, float halfAngle)
     {
         Vector3 toTarget = Flat(target - eye);
         float distance = toTarget.magnitude;
         if (distance > range) return false;
-        if (distance < 0.001f) return true;
+        if (distance < SamePlace) return true;
         Vector3 look = Flat(forward);
-        if (look.sqrMagnitude < 0.0001f) return false;
+        if (look.sqrMagnitude < NoDirection) return false;
         return Vector3.Angle(look, toTarget) <= halfAngle;
     }
 

@@ -125,12 +125,15 @@ public class GuardBrain
         return secondsLookingAround >= settings.lookAroundSeconds;
     }
 
+    /// <summary>Back on patrol, alertness drops to at most this part of the suspicious level.</summary>
+    const float CalmDownFraction = 0.5f;
+
     void Enter(GuardState next)
     {
         State = next;
         secondsWithoutSight = 0f;
         secondsLookingAround = 0f;
         if (next == GuardState.Chase) Alertness = FullAlert;
-        if (next == GuardState.Patrol) Alertness = Mathf.Min(Alertness, settings.suspiciousAt * 0.5f);
+        if (next == GuardState.Patrol) Alertness = Mathf.Min(Alertness, settings.suspiciousAt * CalmDownFraction);
     }
 }

@@ -25,6 +25,7 @@ public class PlayerMover : MonoBehaviour
     public float turnSpeed = 720f;
 
     public float gravity = 20f;
+    const float GroundStick = 1f; // a small push down keeps the controller grounded on slopes
 
     [Header("Sneaking")]
     [Tooltip("Height of the body while sneaking (a lower body is harder to see over cover).")]
@@ -66,7 +67,7 @@ public class PlayerMover : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, turnSpeed * Time.deltaTime);
         }
 
-        verticalSpeed = controller.isGrounded ? -1f : verticalSpeed - gravity * Time.deltaTime;
+        verticalSpeed = controller.isGrounded ? -GroundStick : verticalSpeed - gravity * Time.deltaTime;
         Vector3 velocity = direction * speed + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
     }
